@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goal Tracker - HTML5, CSS3 &amp; JavaScript</title>
+<style>
+  :root { --bg:#f4f5fb; --card:#fff; --primary:#4338ca; --text:#1f2937; --muted:#6b7280; --done:#16a34a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; margin: 12px 0; color: var(--primary); }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.07); margin-bottom: 16px; }
+  form { display: grid; gap: 10px; }
+  input, select, button { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #d1d5db; }
+  button { background: var(--primary); color: #fff; border: 0; cursor: pointer; }
+  button:hover { opacity: .9; }
+  .progress { height: 10px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+  .progress > div { height: 100%; width: 0; background: var(--done); transition: width .3s; }
+  .muted { color: var(--muted); font-size: .85rem; }
+  .filters { display: flex; gap: 8px; margin-bottom: 12px; }
+  .filters button { flex: 1; background: #e5e7eb; color: var(--text); padding: 6px; }
+  .filters button.active { background: var(--primary); color: #fff; }
+  ul { list-style: none; }
+  li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eee; }
+  li:last-child { border: 0; }
+  li .info { flex: 1; }
+  li.done .title { text-decoration: line-through; color: var(--muted); }
+  .tag { font-size: .7rem; padding: 2px 8px; border-radius: 99px; background: #e0e7ff; color: var(--primary); }
+  .del { background: transparent; color: #dc2626; padding: 4px 8px; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎯 Goal Tracker</h1>
+
+  <section class="card">
+    <form id="form">
+      <input id="title" placeholder="Enter a goal (e.g. Finish Java project)" required maxlength="80">
+      <select id="category">
+        <option>Career</option><option>Learning</option><option>Fitness</option><option>Personal</option>
+      </select>
+      <button type="submit">Add Goal</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <strong id="summary">0 of 0 goals completed</strong>
+    <div class="progress"><div id="bar"></div></div>
+    <p class="muted" id="percent">0%</p>
+  </section>
+
+  <section class="card">
+    <div class="filters">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="active">Active</button>
+      <button data-filter="done">Done</button>
+    </div>
+    <ul id="list"></ul>
+  </section>
+</main>
+
+<script>
+  let goals = JSON.parse(localStorage.getItem("goals") || "[]");
+  let filter = "all";
+
+  const $ = id => document.getElementById(id);
+  const save = () => localStorage.setItem("goals", JSON.stringify(goals));
+
+  function render() {
+    const visible = goals.filter(g => filter === "all" || (filter === "done") === g.done);
+    $("list").innerHTML = "";
+    if (!visible.length) {
+      $("list").innerHTML = '<li class="muted">No goals here yet.</li>';
+    }
+    visible.forEach(g => {
+      const li = document.createElement("li");
+      if (g.done) li.classList.add("done");
+      li.innerHTML = `
+        <input type="checkbox" ${g.done ? "checked" : ""} aria-label="Mark complete">
+        <div class="info"><div class="title"></div><span class="tag"></span></div>
+        <button class="del" aria-label="Delete">✕</button>`;
+      li.querySelector(".title").textContent = g.title;   // textContent avoids HTML injection
+      li.querySelector(".tag").textContent = g.category;
+      li.querySelector("input").onchange = () => { g.done = !g.done; save(); render(); };
+      li.querySelector(".del").onclick = () => { goals = goals.filter(x => x.id !== g.id); save(); render(); };
+      $("list").appendChild(li);
+    });
+
+    const done = goals.filter(g => g.done).length;
+    const pct = goals.length ? Math.round(done / goals.length * 100) : 0;
+    $("summary").textContent = `${done} of ${goals.length} goals completed`;
+    $("bar").style.width = pct + "%";
+    $("percent").textContent = pct + "%";
+  }
+
+  $("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const title = $("title").value.trim();
+    if (!title) return;
+    goals.push({ id: Date.now(), title, category: $("category").value, done: false });
+    save();
+    $("form").reset();
+    render();
+  });
+
+  document.querySelectorAll(".filters button").forEach(btn => {
+    btn.onclick = () => {
+      filter = btn.dataset.filter;
+      document.querySelectorAll(".filters button").forEach(b => b.classList.toggle("active", b === btn));
+      render();
+    };
+  });
+
+  render();
+</script>
+</body>
+</html>
