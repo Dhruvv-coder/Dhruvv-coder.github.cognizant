@@ -70,7 +70,7 @@ A responsive single-page app to track personal goals.
 **Run**
 Open `index.html` in any browser. No installation needed.
 
-**Live demo:** add your GitHub Pages link here after deploying (Settings → Pages → deploy from `main` branch).
+**Live demo:** https://dhruvv-coder.github.io/Dhruvv-coder.github.cognizant/
 
 ---
 
